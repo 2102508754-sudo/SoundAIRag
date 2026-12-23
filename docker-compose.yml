@@ -1,0 +1,15 @@
+services:
+  n8n:
+    image: n8nio/n8n:3.6.8
+    ports:
+      - "5678:5678"
+    environment:
+      N8N_PORT: 5678
+      N8N_PAYLOAD_SIZE_MAX: 25
+      GENERIC_TIMEZONE: Asia/Kolkata
+      TZ: Asia/Kolkata
+    volumes:
+      - n8n_data:/home/node/.n8n
+
+volumes:
+  n8n_data:

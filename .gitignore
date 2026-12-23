@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.py[cod]
+.env
+data/*/
+.DS_Store
+AI_Tutor_RAG_Student_Build_Handout (1).pdf
+Assignment (1).pdf
+Sound.pdf
+CompressionAndRefraction.png
+MusicalInstrumentsVibrationChart.png
+ReflectionOfSound.png
+SchoolBellVibration.png
+VibrationOfRubberBand.png
+VocalCordsDiagram.png

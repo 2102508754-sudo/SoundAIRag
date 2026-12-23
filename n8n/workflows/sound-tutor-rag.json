@@ -1,0 +1,158 @@
+{
+  "id": "gU27AhlMzoKvTrEm",
+  "name": "Sound Tutor - Complete RAG App",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "sound-tutor-rag/upload",
+        "responseMode": "lastNode",
+        "options": {
+          "allowedOrigins": "http://localhost:8000,http://127.0.0.1:8000",
+          "fieldNameForBinaryData": "upload"
+        }
+      },
+      "id": "c2d44c0f-bcb3-46d2-b90e-859881dce1d1",
+      "name": "Upload PDF webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 160],
+      "webhookId": "80d6e7de-b9ca-4c55-b47d-37f891fa3975"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const item = $input.item;\nconst binaryKeys = Object.keys(item.binary ?? {});\nif (binaryKeys.length === 0) throw new Error('Upload request has no PDF file.');\nreturn { json: item.json, binary: { file: item.binary[binaryKeys[0]] } };"
+      },
+      "id": "59a495c7-c96a-4f84-9b08-c27306317c4f",
+      "name": "Normalize uploaded PDF",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [480, 160]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8000/upload",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "file"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c3f5bfea-5072-4a65-a210-3505ef18c0ae",
+      "name": "FastAPI - extract and index",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [760, 160]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "sound-tutor-rag/chat",
+        "responseMode": "lastNode",
+        "options": { "allowedOrigins": "http://localhost:8000,http://127.0.0.1:8000" }
+      },
+      "id": "c0723450-2b91-47f5-ae3e-80c70c71d97a",
+      "name": "Question webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 420],
+      "webhookId": "2305df52-658e-453a-af0e-26b1334c2621"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const body = $input.item.json.body ?? {};\nconst topicId = typeof body.topicId === 'string' ? body.topicId.trim() : '';\nconst question = typeof body.question === 'string' ? body.question.trim() : '';\nreturn { json: { body: { topicId, question } } };"
+      },
+      "id": "cb2d2624-c686-4cc3-b901-ef2fa2a7cd66",
+      "name": "Normalize question request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [480, 420]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8000/chat",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.body }}",
+        "options": {}
+      },
+      "id": "80c1ad19-307a-4d32-bab6-8b9d819de6f1",
+      "name": "FastAPI - retrieve and answer",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [760, 420]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const result = $input.item.json;\nif (result.grounded !== true) result.image = null;\nreturn { json: result };"
+      },
+      "id": "86ae5a78-63f1-474d-ad41-d641478be868",
+      "name": "Enforce grounded-image rule",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1040, 420]
+    },
+    {
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "sound-tutor-rag/images",
+        "responseMode": "lastNode",
+        "options": { "allowedOrigins": "http://localhost:8000,http://127.0.0.1:8000" }
+      },
+      "id": "d7a754e5-6a07-4d5c-aab3-a7fa2e14bdb1",
+      "name": "Image metadata webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 680],
+      "webhookId": "900c8e7b-a781-4059-9fc5-c572e9655a4e"
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'http://host.docker.internal:8000/images/' + $json.query.topicId }}",
+        "options": {}
+      },
+      "id": "cb31b2bb-7d6d-449b-9a18-f1c5e8e0988a",
+      "name": "FastAPI - list diagrams",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [520, 680]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const images = $input.all().map(item => item.json);\nreturn [{ json: { images } }];"
+      },
+      "id": "9f530b53-2b67-4464-8a37-42a8a6b6f84b",
+      "name": "Return all diagram metadata",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [800, 680]
+    }
+  ],
+  "connections": {
+    "Upload PDF webhook": { "main": [[{ "node": "Normalize uploaded PDF", "type": "main", "index": 0 }]] },
+    "Normalize uploaded PDF": { "main": [[{ "node": "FastAPI - extract and index", "type": "main", "index": 0 }]] },
+    "Question webhook": { "main": [[{ "node": "Normalize question request", "type": "main", "index": 0 }]] },
+    "Normalize question request": { "main": [[{ "node": "FastAPI - retrieve and answer", "type": "main", "index": 0 }]] },
+    "FastAPI - retrieve and answer": { "main": [[{ "node": "Enforce grounded-image rule", "type": "main", "index": 0 }]] },
+    "Image metadata webhook": { "main": [[{ "node": "FastAPI - list diagrams", "type": "main", "index": 0 }]] },
+    "FastAPI - list diagrams": { "main": [[{ "node": "Return all diagram metadata", "type": "main", "index": 0 }]] }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "versionId": "6057a8d6-2a6b-4cbf-bb36-2d5838176cc4"
+}
